@@ -129,6 +129,9 @@ class FormBuilderDateTimePicker extends FormBuilderFieldDecoration<DateTime> {
   /// If true, disables the picker so it's not shown when the field is tapped.
   final bool disablePicker;
 
+  /// Whether the time picker uses 24-hour format regardless of locale.
+  final bool? alwaysUse24HourFormat;
+
   /// Creates field for `Date`, `Time` and `DateTime` input
   FormBuilderDateTimePicker({
     super.key,
@@ -200,6 +203,7 @@ class FormBuilderDateTimePicker extends FormBuilderFieldDecoration<DateTime> {
     this.onEntryModeChanged,
     this.disablePicker = false,
     this.barrierDismissible = true,
+    this.alwaysUse24HourFormat,
   }) : super(
          builder: (FormFieldState<DateTime?> field) {
            final state = field as _FormBuilderDateTimePickerState;
@@ -363,16 +367,28 @@ class _FormBuilderDateTimePickerState
 
   Future<TimeOfDay?> _showTimePicker(DateTime? currentValue) async {
     var builder = widget.transitionBuilder;
-    if (widget.locale != null) {
+    if (widget.locale != null || widget.alwaysUse24HourFormat != null) {
       builder = (context, child) {
-        var transitionBuilder = widget.transitionBuilder;
-        return Localizations.override(
-          context: context,
-          locale: widget.locale,
-          child: transitionBuilder == null
-              ? child
-              : transitionBuilder(context, child),
-        );
+        final transitionBuilder = widget.transitionBuilder;
+        var built = transitionBuilder == null
+            ? child
+            : transitionBuilder(context, child);
+        if (widget.alwaysUse24HourFormat != null) {
+          built = MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              alwaysUse24HourFormat: widget.alwaysUse24HourFormat,
+            ),
+            child: built ?? const SizedBox.shrink(),
+          );
+        }
+        if (widget.locale != null) {
+          built = Localizations.override(
+            context: context,
+            locale: widget.locale,
+            child: built,
+          );
+        }
+        return built ?? const SizedBox.shrink();
       };
     }
 

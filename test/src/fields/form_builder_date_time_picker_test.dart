@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -233,5 +234,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(confirmText), findsOneWidget);
     expect(find.text(cancelText), findsOneWidget);
+  });
+
+  group('alwaysUse24HourFormat --', () {
+    testWidgets('alwaysUse24HourFormat: true hides AM/PM selector', (
+      WidgetTester tester,
+    ) async {
+      const widgetName = 'time_24h_true';
+
+      await tester.pumpWidget(
+        buildTestableFieldWidget(
+          FormBuilderDateTimePicker(
+            name: widgetName,
+            inputType: InputType.time,
+            cancelText: 'CANCEL',
+          ),
+        ),
+      );
+      await tester.tap(find.byType(FormBuilderDateTimePicker));
+      await tester.pumpAndSettle();
+      expect(find.text('AM'), findsOneWidget);
+      expect(find.text('PM'), findsOneWidget);
+
+      await tester.tap(find.text('CANCEL'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        buildTestableFieldWidget(
+          FormBuilderDateTimePicker(
+            name: widgetName,
+            inputType: InputType.time,
+            alwaysUse24HourFormat: true,
+          ),
+        ),
+      );
+      await tester.tap(find.byType(FormBuilderDateTimePicker));
+      await tester.pumpAndSettle();
+      expect(find.text('AM'), findsNothing);
+      expect(find.text('PM'), findsNothing);
+    });
+
+    testWidgets(
+      'alwaysUse24HourFormat: false shows AM/PM under 24h MediaQuery',
+      (WidgetTester tester) async {
+        const widgetName = 'time_24h_false';
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(alwaysUse24HourFormat: true),
+            child: buildTestableFieldWidget(
+              FormBuilderDateTimePicker(
+                name: widgetName,
+                inputType: InputType.time,
+                alwaysUse24HourFormat: false,
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(FormBuilderDateTimePicker));
+        await tester.pumpAndSettle();
+        expect(find.text('AM'), findsOneWidget);
+        expect(find.text('PM'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'alwaysUse24HourFormat works together with transitionBuilder and locale',
+      (WidgetTester tester) async {
+        await initializeDateFormatting('en_US');
+        const widgetName = 'time_24h_transition_locale';
+        const transitionKey = Key('custom_transition_wrapper');
+
+        await tester.pumpWidget(
+          buildTestableFieldWidget(
+            FormBuilderDateTimePicker(
+              name: widgetName,
+              inputType: InputType.time,
+              locale: const Locale('en', 'US'),
+              alwaysUse24HourFormat: true,
+              transitionBuilder: (context, child) =>
+                  Container(key: transitionKey, child: child),
+            ),
+          ),
+        );
+        await tester.tap(find.byType(FormBuilderDateTimePicker));
+        await tester.pumpAndSettle();
+        expect(find.byKey(transitionKey), findsOneWidget);
+        expect(find.text('AM'), findsNothing);
+        expect(find.text('PM'), findsNothing);
+      },
+    );
   });
 }
